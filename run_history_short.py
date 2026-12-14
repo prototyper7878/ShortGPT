@@ -3,6 +3,7 @@ import os
 from shortGPT.audio.edge_voice_module import EdgeTTSVoiceModule
 from shortGPT.config.api_db import ApiKeyManager
 from shortGPT.config.languages import Language
+from shortGPT.database.content_data_manager import ContentDataManager
 from shortGPT.engine.facts_short_engine import FactsShortEngine
 
 
@@ -17,6 +18,19 @@ def configure_keys_from_env() -> None:
         val = os.getenv(env_var)
         if val:
             ApiKeyManager.set_api_key(db_key, val)
+
+
+def build_data_manager(short_type: str = "facts_shorts"):
+    for kwargs in (
+        {"short_type": short_type},
+        {"db_name": short_type},
+        {},
+    ):
+        try:
+            return ContentDataManager(**kwargs)
+        except TypeError:
+            continue
+    return None
 
 
 def main() -> None:
@@ -51,15 +65,30 @@ def main() -> None:
     configure_keys_from_env()
 
     voice_module = EdgeTTSVoiceModule(args.voice)
+    data_manager = build_data_manager("facts_shorts")
 
-    engine = FactsShortEngine(
-        voice_module,
-        args.topic,
-        args.bg_video,
-        args.bg_music,
-        Language.ENGLISH,
-        args.watermark,
-    )
+    try:
+        engine = FactsShortEngine(
+            voice_module,
+            args.topic,
+            args.bg_video,
+            args.bg_music,
+            Language.ENGLISH,
+            args.watermark,
+            dataManager=data_manager,
+        )
+    except TypeError:
+        engine = FactsShortEngine(
+            voice_module,
+            args.topic,
+            args.bg_video,
+            args.bg_music,
+            Language.ENGLISH,
+            args.watermark,
+        )
+        if getattr(engine, "dataManager", None) is None and data_manager is not None:
+            engine.dataManager = data_manager
+            engine.id = str(engine.dataManager._getId())
 
     for step_status in engine.make_short():
         print(step_status)
