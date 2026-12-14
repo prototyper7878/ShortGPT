@@ -1,6 +1,8 @@
 import argparse
 import os
+from shortGPT.audio.edge_voice_module import EdgeTTSVoiceModule
 from shortGPT.config.api_db import ApiKeyManager
+from shortGPT.config.languages import Language
 from shortGPT.engine.facts_short_engine import FactsShortEngine
 
 
@@ -30,6 +32,16 @@ def main() -> None:
         help="Edge-TTS voice name",
     )
     parser.add_argument(
+        "--bg-video",
+        default="",
+        help="Background video name registered in AssetDatabase or path",
+    )
+    parser.add_argument(
+        "--bg-music",
+        default="",
+        help="Background music name registered in AssetDatabase or path",
+    )
+    parser.add_argument(
         "--watermark",
         default="",
         help="Optional watermark text",
@@ -38,11 +50,17 @@ def main() -> None:
 
     configure_keys_from_env()
 
+    voice_module = EdgeTTSVoiceModule(args.voice)
+
     engine = FactsShortEngine(
-        voiceModule=None,
-        facts_type=args.topic,
-        watermark=args.watermark,
+        voice_module,
+        args.topic,
+        args.bg_video,
+        args.bg_music,
+        Language.ENGLISH,
+        args.watermark,
     )
+
     for step_status in engine.make_short():
         print(step_status)
 
@@ -51,4 +69,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-  
+    
